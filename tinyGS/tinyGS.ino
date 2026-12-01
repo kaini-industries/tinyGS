@@ -135,21 +135,23 @@ void wifiConnected()
 }
 
 void setup()
-{ 
+{
 #if CONFIG_IDF_TARGET_ESP32C3
   setCpuFrequencyMhz(160);
 #else
   setCpuFrequencyMhz(240);
 #endif
   Serial.begin(115200);
-  delay (100);
-  
-  // Initialize async logging early
+
+  // Connect WiFi directly — IoTWebConf can't manage WiFi on ESP32-S3
+  WiFi.mode(WIFI_STA);
+  WiFi.begin("REPLACE_WITH_WIFI_NAME", "REPLACE_WITH_WIFI_PASSPHRASE");
+  unsigned long wifiStart = millis();
+  while (WiFi.status() != WL_CONNECTED && millis() - wifiStart < 15000) { delay(100); }
+
   Log::initAsync();
-  
   improvWiFi.setVersion (status.version);
   Log::console (PSTR ("TinyGS Version %d - %s"), status.version, status.git_version);
-  Log::console(PSTR("Chip  %s - %d"),  ESP.getChipModel(),ESP.getChipRevision());
   if ((configManager.getMqttServer ()[0] == '\0') || (configManager.getMqttUser ()[0] == '\0') || (configManager.getMqttPass ()[0] == '\0')) {
       mqttCredentials.generateOTPCode ();
   }
@@ -160,17 +162,16 @@ void setup()
   {
     configManager.setConfiguredCallback(NULL);
     configManager.setWifiConnectionCallback(NULL);
-    Log::console(PSTR("FATAL ERROR: The board is in a boot loop, rescue mode launched. Connect to the WiFi AP: %s, and open a web browser on ip 192.168.4.1 to fix your configuration problem or upload a new firmware."), configManager.getThingName());
     return;
   }
-  // make sure to call doLoop at least once before starting to use the configManager
   configManager.doLoop();
   board_t board;
   if(configManager.getBoardConfig(board))
     pinMode (board.PROG__BUTTON, INPUT_PULLUP);
   displayInit();
   displayShowInitialCredits();
-  configManager.delay(1000);
+  // Skip configManager.delay — it calls doLoop which fights WiFi
+  delay(1000);
   mqtt.begin ();
 
   if (configManager.getOledBright() == 0)

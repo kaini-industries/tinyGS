@@ -678,9 +678,16 @@ boolean ConfigManager::init()
 {
   boolean validConfig = IotWebConf2::init();
 
-  // when wifi credentials are set but we are not able to connect (maybe wrong credentials)
-  // we fall back to AP mode during 2 minutes after which we try to connect again and repeat.
-  setApTimeoutMs(atoi(AP_TIMEOUT_MS));
+  // Hardcoded config for ESP32-S3 (IoTWebConf NVS is broken on S3)
+  strncpy(getWifiSsidParameter()->valueBuffer, "REPLACE_WITH_WIFI_NAME", IOTWEBCONF_WORD_LEN);
+  strncpy(getWifiPasswordParameter()->valueBuffer, "REPLACE_WITH_WIFI_PASSPHRASE", IOTWEBCONF_WORD_LEN);
+  strncpy(getApPasswordParameter()->valueBuffer, "REPLACE_WITH_AP_PASSWORD", IOTWEBCONF_PASSWORD_LEN);
+  strncpy(boardTemplate, "{\"name\":\"Heltec V3\",\"aADDR\":\"0x3c\",\"oSDA\":17,\"oSCL\":18,\"oRST\":21,\"pBut\":0,\"led\":35,\"radio\":2,\"lNSS\":8,\"lDIO0\":-1,\"lDIO1\":14,\"lBUSSY\":13,\"lRST\":12,\"lMISO\":11,\"lMOSI\":10,\"lSCK\":9,\"lTCXOV\":1.8}", TEMPLATE_LEN);
+  validConfig = true;
+
+  // Skip AP mode — WiFi is managed directly in setup()
+  skipApStartup();
+  setWifiConnectionHandler([](const char*, const char*) {});
 
   // no board selected
   if (!strcmp(board, ""))

@@ -175,7 +175,7 @@ int16_t Radio::begin()
     } 
     else 
     {
-        CHECK_ERROR(radioHal->begin());
+        CHECK_ERROR(radioHal->begin(434.0, 125.0, 9, 7, 0x12, 10, 8, 0, board.L_TCXO_V));
     }
   }
   else
